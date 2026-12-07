@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { analyzeLog } from "./logAnalyzer";
+import { analyzeLog, SYSTEM_PROMPT } from "./logAnalyzer";
 
 // Suppress console.log/warn from the analyzer
 vi.spyOn(console, "log").mockImplementation(() => {});
@@ -146,5 +146,19 @@ describe("analyzeLog", () => {
     const result = await analyzeLog("log", "sk-key");
     // JSON parse succeeds but validation fails, then regex fallback also fails
     expect(result.success).toBe(false);
+  });
+});
+
+describe("system prompt (prompts/analyze-ci-log.system.md)", () => {
+  it("loads from the prompts/ file", () => {
+    expect(SYSTEM_PROMPT).toMatch(/^You are a DevOps expert/);
+  });
+
+  it("asks for every field the response parser expects", () => {
+    // If a field is renamed in the prompt but not the parser (or vice versa),
+    // every analysis silently degrades to the regex fallback.
+    for (const key of Object.keys(VALID_RESPONSE)) {
+      expect(SYSTEM_PROMPT).toContain(`"${key}"`);
+    }
   });
 });
