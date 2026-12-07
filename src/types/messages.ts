@@ -17,14 +17,6 @@ export interface AnalyzeFailureMessage {
   };
 }
 
-export interface AnalyzeLogMessage {
-  type: "ANALYZE_LOG";
-}
-
-export interface GetSettingsMessage {
-  type: "GET_SETTINGS";
-}
-
 export interface TriggerAnalysisMessage {
   type: "TRIGGER_ANALYSIS";
 }
@@ -47,8 +39,6 @@ export interface SubmitFeedbackMessage {
 
 export type ExtensionMessage =
   | AnalyzeFailureMessage
-  | AnalyzeLogMessage
-  | GetSettingsMessage
   | TriggerAnalysisMessage
   | GetUsageMessage
   | GetHistoryMessage

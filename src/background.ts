@@ -218,16 +218,6 @@ chrome.runtime.onMessage.addListener(
         handleAnalyzeFailure(message.payload).then(sendResponse);
         return true; // async sendResponse
       }
-      case "ANALYZE_LOG": {
-        sendResponse({ status: "ok", data: null });
-        break;
-      }
-      case "GET_SETTINGS": {
-        chrome.storage.local.get(["apiKey", "model"], (result) => {
-          sendResponse({ status: "ok", data: result });
-        });
-        return true; // async sendResponse
-      }
       case "TRIGGER_ANALYSIS": {
         sendResponse({ status: "ok" });
         break;
