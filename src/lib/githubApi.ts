@@ -95,7 +95,8 @@ function handleHttpError(
         success: false,
         error:
           "GitHub token lacks permission to read Actions logs. " +
-          "Classic token needs 'repo' scope; fine-grained token needs 'Actions: Read' permission.",
+          "Use a fine-grained token with 'Actions: Read-only' access to this repository " +
+          "(org repos may require the org to approve the token).",
       };
     case 404:
       return {

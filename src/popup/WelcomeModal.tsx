@@ -15,7 +15,7 @@ const STEPS = [
   {
     icon: Key,
     title: "Add your GitHub token",
-    description: "Create a Personal Access Token with repo scope to fetch CI logs.",
+    description: "Create a fine-grained token with read-only Actions access to fetch CI logs.",
   },
   {
     icon: GitBranch,

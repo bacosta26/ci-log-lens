@@ -82,8 +82,11 @@ export function Options() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Required to fetch logs from your repositories. Create a token with{" "}
-              <code className="bg-muted px-1 py-0.5 rounded text-xs">repo</code> scope.
+              Required to fetch logs from your repositories. Create a{" "}
+              <strong>fine-grained</strong> token limited to the repositories you
+              want analyzed, with only the{" "}
+              <code className="bg-muted px-1 py-0.5 rounded text-xs">Actions: Read-only</code>{" "}
+              permission. No write access is needed.
             </p>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -111,7 +114,7 @@ export function Options() {
               </div>
             </div>
             <a
-              href="https://github.com/settings/tokens/new?scopes=repo&description=CI+Log+Lens"
+              href="https://github.com/settings/personal-access-tokens/new"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"

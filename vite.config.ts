@@ -13,8 +13,10 @@ export default defineConfig({
     },
   },
   server: {
+    // Only the extension itself needs to reach the dev server (for HMR).
+    // Never use "*": it lets any website you visit read from the dev server.
     cors: {
-      origin: "*",
+      origin: [/^chrome-extension:\/\//],
     },
     strictPort: true,
     port: 5173,
