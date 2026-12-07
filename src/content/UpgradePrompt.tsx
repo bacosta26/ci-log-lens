@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "../components/ui/card";
 import { Lock, ExternalLink } from "lucide-react";
+import { PRICING_URL } from "@/config";
 
 interface UpgradePromptProps {
   resetDate: string;
@@ -31,19 +32,22 @@ export function UpgradePrompt({ resetDate, onDismiss }: UpgradePromptProps) {
           You've used all 10 free analyses this month.
         </p>
         <p className="text-xs text-amber-700 dark:text-amber-300">
-          Resets on {formattedDate}. Upgrade to Pro for unlimited analyses.
+          Resets on {formattedDate}.
+          {PRICING_URL && " Upgrade to Pro for unlimited analyses."}
         </p>
         <div className="flex gap-2">
-          <Button
-            size="sm"
-            className="flex-1 gap-1 bg-amber-600 hover:bg-amber-700 text-white"
-            onClick={() =>
-              window.open("https://cilog.lens/pricing", "_blank")
-            }
-          >
-            <ExternalLink className="h-3 w-3" />
-            Upgrade to Pro — $39/mo
-          </Button>
+          {PRICING_URL && (
+            <Button
+              size="sm"
+              className="flex-1 gap-1 bg-amber-600 hover:bg-amber-700 text-white"
+              onClick={() =>
+                window.open(PRICING_URL!, "_blank", "noopener,noreferrer")
+              }
+            >
+              <ExternalLink className="h-3 w-3" />
+              Upgrade to Pro — $39/mo
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
