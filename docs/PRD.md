@@ -1,4 +1,9 @@
-<img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
+> **Note (added later):** This is the original planning document, generated from my prompt (the first heading below) and used as the phased spec I gave to Claude Code. It is kept as a record of how the project was planned, not as a description of what was built.
+>
+> **Differences from the shipped extension:**
+> - Only **GitHub Actions** is supported. The CircleCI (Phase 5) and GitLab CI integrations were never built.
+> - The paid tier, backend, Slack integration and go-to-market plan were not implemented. Pricing and market figures are planning assumptions.
+> - Secret redaction (`src/lib/redact.ts`) was added after this spec; see "A mistake I caught" in the README.
 
 # Drill deeper for idea 1 with full PRD, tech stack, and go-to-market plan. I also want clear specs for developing an MVP that I can start feeding to Claude code for building this
 

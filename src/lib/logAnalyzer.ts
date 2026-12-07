@@ -1,25 +1,13 @@
 import type { AnalysisResult, AnalyzeLogResult } from "@/types/analysis";
+import systemPromptRaw from "../../prompts/analyze-ci-log.system.md?raw";
 
 const LOG_PREFIX = "[CI Log Lens]";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const MODEL = "gpt-4o-mini";
 const TIMEOUT_MS = 30_000;
 
-const SYSTEM_PROMPT = `You are a DevOps expert analyzing CI/CD failure logs. Given the log below, provide:
-1. Root Cause (2-3 sentences explaining WHY the build failed in plain English)
-2. Suggested Fix (3-5 numbered actionable steps to resolve)
-3. Relevant Log Lines (quote the 3-5 most important lines from the log)
-4. Confidence (Low if unclear, Medium if likely, High if certain)
-5. Estimated Time to Fix (5 min / 30 min / 2+ hours based on complexity)
-
-Format as JSON:
-{
-  "rootCause": "...",
-  "suggestedFix": ["step 1", "step 2", ...],
-  "relevantLines": ["line 1", "line 2", ...],
-  "confidence": "Medium",
-  "estimatedTime": "30 min"
-}`;
+/** System prompt, kept as a versioned artifact in prompts/. */
+export const SYSTEM_PROMPT = systemPromptRaw.trim();
 
 /**
  * Send a CI log snippet to OpenAI for analysis.
