@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "CI Log Lens",
+  "description": "AI-powered GitHub Actions log analysis — surface errors, get fix suggestions, and understand CI failures instantly.",
+  "version": "0.1.0",
+  "icons": {
+    "16": "src/assets/icon-16.png",
+    "48": "src/assets/icon-48.png",
+    "128": "src/assets/icon-128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "src/assets/icon-16.png",
+      "48": "src/assets/icon-48.png",
+      "128": "src/assets/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*/*/actions/runs/*"],
+      "js": ["src/content/content.tsx"]
+    }
+  ],
+  "options_ui": {
+    "page": "src/options/index.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://github.com/*",
+    "https://api.github.com/*",
+    "https://*.githubusercontent.com/*",
+    "https://api.openai.com/*"
+  ]
+}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI Log Lens — Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1a1a2e;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #3b82f6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #60a5fa;
+      }
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.7;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 2rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+    }
+    p, li {
+      font-size: 0.9375rem;
+      color: var(--fg);
+      margin-bottom: 0.75rem;
+    }
+    ul {
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    li { margin-bottom: 0.4rem; }
+    strong { font-weight: 600; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Privacy Policy</h1>
+    <p class="subtitle">CI Log Lens &mdash; Last updated: February 10, 2026</p>
+
+    <h2>Overview</h2>
+    <p>
+      CI Log Lens is a browser extension that analyzes CI/CD failure logs using AI.
+      We are committed to protecting your privacy. This policy explains what data
+      the extension accesses, how it is used, and where it is stored.
+    </p>
+    <p>
+      <strong>The short version:</strong> Your data stays on your machine. We do not
+      operate servers, collect telemetry, or store any of your information.
+    </p>
+
+    <hr />
+
+    <h2>Data We Access</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Purpose</th>
+          <th>Stored Where</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>GitHub Actions log files</td>
+          <td>Fetched via the GitHub API to extract error snippets for analysis</td>
+          <td>Temporarily in browser memory; not persisted</td>
+        </tr>
+        <tr>
+          <td>Error log snippets (200&ndash;500 lines)</td>
+          <td>Sent to OpenAI API for root cause analysis</td>
+          <td>Not stored by CI Log Lens after analysis completes</td>
+        </tr>
+        <tr>
+          <td>Analysis results</td>
+          <td>Displayed to you and saved locally for history dashboard</td>
+          <td>IndexedDB in your browser (local only)</td>
+        </tr>
+        <tr>
+          <td>GitHub Personal Access Token</td>
+          <td>Authenticates requests to the GitHub API</td>
+          <td><code>chrome.storage.local</code> (local only)</td>
+        </tr>
+        <tr>
+          <td>OpenAI API key</td>
+          <td>Authenticates requests to the OpenAI API</td>
+          <td><code>chrome.storage.local</code> (local only)</td>
+        </tr>
+        <tr>
+          <td>Usage count</td>
+          <td>Tracks free-tier analysis limit (10/month)</td>
+          <td><code>chrome.storage.local</code> (local only)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Data We Do NOT Collect</h2>
+    <ul>
+      <li>We do <strong>not</strong> operate any backend servers or databases.</li>
+      <li>We do <strong>not</strong> collect analytics, telemetry, or usage metrics.</li>
+      <li>We do <strong>not</strong> track your browsing activity outside of GitHub Actions run pages.</li>
+      <li>We do <strong>not</strong> use cookies.</li>
+      <li>We do <strong>not</strong> sell, share, or transfer your data to any third party.</li>
+      <li>We do <strong>not</strong> have user accounts &mdash; there is nothing to sign up for.</li>
+    </ul>
+
+    <h2>Third-Party Services</h2>
+    <p>CI Log Lens communicates directly with two external APIs from your browser:</p>
+    <ul>
+      <li>
+        <strong>GitHub API</strong> (<code>api.github.com</code>) &mdash; to fetch CI log
+        files for failed workflow runs. Authenticated with your personal access token.
+        See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>.
+      </li>
+      <li>
+        <strong>OpenAI API</strong> (<code>api.openai.com</code>) &mdash; to analyze
+        error log snippets and generate root cause explanations. Authenticated with your
+        API key. As of March 2023, OpenAI does not use API data for model training.
+        See <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener">OpenAI's privacy policy</a>.
+      </li>
+    </ul>
+    <p>
+      All API calls are made directly from your browser to these services. No data
+      passes through any CI Log Lens servers because we do not operate any.
+    </p>
+
+    <h2>Local Storage</h2>
+    <p>All data is stored locally in your browser using standard Chrome extension APIs:</p>
+    <ul>
+      <li><strong>chrome.storage.local</strong> &mdash; API keys, settings, rate limit counter.</li>
+      <li><strong>IndexedDB</strong> &mdash; Analysis history (root cause summaries, confidence levels, timestamps). Used to power the history dashboard in the extension popup.</li>
+    </ul>
+    <p>
+      You can clear all stored data at any time by removing the extension from Chrome
+      (<code>chrome://extensions</code>) or by clearing site data for the extension.
+    </p>
+
+    <h2>Permissions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Permission</th>
+          <th>Why It's Needed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>storage</code></td>
+          <td>Persist API keys, settings, and rate limit state across sessions</td>
+        </tr>
+        <tr>
+          <td><code>activeTab</code></td>
+          <td>Access the current tab to detect GitHub Actions failures and inject the analysis panel</td>
+        </tr>
+        <tr>
+          <td>Host: <code>github.com</code></td>
+          <td>Run the content script on GitHub Actions pages to detect failed jobs</td>
+        </tr>
+        <tr>
+          <td>Host: <code>api.github.com</code></td>
+          <td>Fetch workflow run logs via the GitHub REST API</td>
+        </tr>
+        <tr>
+          <td>Host: <code>*.githubusercontent.com</code></td>
+          <td>Follow GitHub API redirects when downloading log archives</td>
+        </tr>
+        <tr>
+          <td>Host: <code>api.openai.com</code></td>
+          <td>Send error snippets to OpenAI for AI analysis</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Children's Privacy</h2>
+    <p>
+      CI Log Lens is a developer tool and is not directed at children under 13.
+      We do not knowingly collect information from children.
+    </p>
+
+    <h2>Changes to This Policy</h2>
+    <p>
+      If we make material changes to this privacy policy, we will update the
+      "Last updated" date at the top of this page and include a notice in the
+      extension's changelog.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this privacy policy? Email
+      <a href="mailto:support@ciloglens.com">support@ciloglens.com</a>.
+    </p>
+  </div>
+</body>
+</html>
