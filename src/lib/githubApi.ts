@@ -193,8 +193,11 @@ async function extractJobLogs(
     matchedFiles = files;
   }
 
-  // Sort step files by name (they're numbered: 1_step.txt, 2_step.txt, ...)
-  matchedFiles.sort();
+  // Sort step files by step number (1_step.txt, 2_step.txt, ..., 10_step.txt).
+  // A plain sort() is lexical and would put 10_ and 11_ before 2_.
+  matchedFiles.sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  );
 
   // Concatenate all step logs
   const logParts: string[] = [];
