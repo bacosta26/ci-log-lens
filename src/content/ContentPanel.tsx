@@ -126,15 +126,12 @@ export function ContentPanel() {
     }));
   }, [failedJobs]);
 
-  // If the auto-expanded job becomes an alias, redirect focus to its primary.
-  useEffect(() => {
-    if (!expandedJob) return;
-    for (const { job, aliases } of renderGroups) {
-      if (aliases.includes(expandedJob)) {
-        setExpandedJob(job.jobName);
-        break;
-      }
-    }
+  // If the expanded job has been folded into a group as an alias,
+  // treat its group's primary job as the expanded one.
+  const activeJob = useMemo(() => {
+    if (!expandedJob) return null;
+    const group = renderGroups.find(({ aliases }) => aliases.includes(expandedJob));
+    return group ? group.job.jobName : expandedJob;
   }, [renderGroups, expandedJob]);
 
   const jobCount = failedJobs.length;
@@ -194,7 +191,7 @@ export function ContentPanel() {
                 <button
                   onClick={() =>
                     setExpandedJob(
-                      expandedJob === job.jobName ? null : job.jobName,
+                      activeJob === job.jobName ? null : job.jobName,
                     )
                   }
                   className="w-full rounded-md border p-3 space-y-1 text-left hover:bg-accent/50 transition-colors"
@@ -234,7 +231,7 @@ export function ContentPanel() {
                 </button>
 
                 {/* Loading skeleton — shown when expanded and still analyzing */}
-                {expandedJob === job.jobName && job.analysisStatus === "analyzing" && (
+                {activeJob === job.jobName && job.analysisStatus === "analyzing" && (
                   <Card className="shadow-lg border border-border bg-card text-card-foreground animate-fade-in">
                     <CardContent className="space-y-3 px-4 py-4">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -259,7 +256,7 @@ export function ContentPanel() {
                 )}
 
                 {/* InsightCard — shown when expanded and analysis is available */}
-                {expandedJob === job.jobName && job.analysis && (
+                {activeJob === job.jobName && job.analysis && (
                   <InsightCard
                     jobName={job.jobName}
                     analysis={job.analysis}
