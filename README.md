@@ -1,110 +1,98 @@
 # CI Log Lens
 
-AI-powered Chrome extension that analyzes GitHub Actions CI logs — surfaces errors, provides fix suggestions, and helps you understand CI failures instantly.
+A Chrome extension that reads a failed GitHub Actions run, pulls the relevant part of the log, removes secrets from it, and returns a structured root cause and fix from an LLM, right on the run page.
 
-## Tech Stack
+**Live:** _<!-- TODO: Chrome Web Store / demo link -->_
 
-- **Vite** + **React 19** + **TypeScript** — fast builds, modern DX
-- **@crxjs/vite-plugin** — Chrome Extension bundling with HMR support
-- **Manifest V3** — latest Chrome extension platform
-- **Tailwind CSS v4** + **shadcn/ui** — styling and accessible UI primitives
-- **Dexie** (IndexedDB) — local analysis history and result cache
-- **JSZip** — extracts the GitHub Actions log archive
-- **Recharts** — history dashboard charts
-- **Vitest** + **happy-dom** — unit tests
+![CI Log Lens screenshot](docs/screenshot.png)
+<!-- TODO: add docs/screenshot.png or a short GIF of the panel on a failed run -->
 
-## Project Structure
+## Tech stack
+
+- **TypeScript**, **React 19**, **Vite 7** with **@crxjs/vite-plugin** (Chrome Manifest V3)
+- **JSZip** to unpack the GitHub Actions log archive
+- **Dexie** (IndexedDB) for the local result cache and analysis history
+- **OpenAI** `gpt-4o-mini` in JSON mode for the analysis
+- **Tailwind CSS v4**, shadcn/ui and Recharts for the UI and history dashboard
+- **Vitest** and happy-dom for tests; **GitHub Actions** for CI
+
+## Architecture
+
+The analysis is a small pipeline that runs in the extension's service worker:
 
 ```
-ci_log_lens/
-├── manifest.json                 # Chrome Extension manifest (MV3)
-├── vite.config.ts                # Vite + CRXJS + Tailwind config
-├── vitest.config.ts              # Test config
-├── privacy-policy.html           # Privacy policy (for Chrome Web Store listing)
-├── src/
-│   ├── background.ts             # Service worker: fetch logs → redact → cache → OpenAI → history
-│   ├── config.ts                 # Product URLs (e.g. PRICING_URL)
-│   ├── index.css                 # Tailwind + shadcn theme tokens
-│   ├── content/                  # Injected into GitHub Actions run pages
-│   │   ├── content.tsx           # Entry: detects failures, messages the background script
-│   │   ├── ContentPanel.tsx      # Floating panel (Shadow DOM) with per-job results
-│   │   ├── InsightCard.tsx       # Root cause / fix / relevant lines card
-│   │   ├── UpgradePrompt.tsx     # Free-tier limit notice
-│   │   ├── failureDetector.ts    # Finds failed jobs in the page DOM
-│   │   ├── navigationObserver.ts # Handles GitHub's SPA (Turbo) navigation
-│   │   ├── urlParser.ts          # Parses owner/repo/run id from the URL
-│   │   └── toast.ts
-│   ├── popup/                    # Toolbar popup: usage, history dashboard, onboarding
-│   ├── options/                  # Settings page: GitHub token + OpenAI key
-│   ├── lib/
-│   │   ├── githubApi.ts          # Downloads + unzips run logs (with retries)
-│   │   ├── logParser.ts          # Extracts the error-relevant snippet
-│   │   ├── redact.ts             # Masks secrets before caching / sending to OpenAI
-│   │   ├── logAnalyzer.ts        # OpenAI call + response parsing
-│   │   ├── rateLimiter.ts        # Free-tier monthly counter
-│   │   ├── db.ts                 # Dexie: history + 7-day result cache
-│   │   └── utils.ts              # cn() helper
-│   ├── components/ui/            # shadcn Button, Card
-│   └── types/                    # Shared types (messages, analysis, github, rate limit)
-└── package.json
+GitHub run page                Service worker (src/background.ts)
+──────────────                 ──────────────────────────────────────────────────────────
+content script   ──message──▶  1. fetch   GitHub API: download run log ZIP (retries)   lib/githubApi.ts
+ detects failed                2. extract unzip, pick the failed job's files           lib/githubApi.ts
+ jobs in the DOM               3. reduce  strip ANSI, window around last error (≤500)  lib/logParser.ts
+                               4. redact  mask tokens, keys, JWTs, URL creds, PEM      lib/redact.ts
+                               5. cache   SHA-256 of snippet → 7-day IndexedDB cache   lib/db.ts
+                               6. limit   free-tier monthly counter                    lib/rateLimiter.ts
+                               7. analyze LLM, JSON mode, prompt in prompts/           lib/logAnalyzer.ts
+                               8. parse   validate JSON, regex fallback                lib/logAnalyzer.ts
+ floating panel  ◀──result───  9. store   history record for the popup dashboard       lib/db.ts
+ (Shadow DOM)
 ```
 
-Tests live next to the code they cover (`*.test.ts`).
+Design choices:
+- **Redact before anything is stored or leaves the browser.** The snippet is redacted before it is used as a cache key, saved to history, or sent to OpenAI.
+- **Shrink the input before the LLM call.** A full CI log can run to tens of thousands of lines. The parser sends at most 500 lines centred on the last error, which keeps cost and latency predictable.
+- **Cache by content hash.** Re-running the same broken job doesn't trigger another paid API call.
+- **Structured output.** The model is asked for a fixed JSON shape (root cause, fix steps, relevant lines, confidence, time estimate), and the response is checked before it reaches the UI.
 
-## Prerequisites
+The system prompt is in [`prompts/analyze-ci-log.system.md`](prompts/analyze-ci-log.system.md). The original product spec is in [`docs/`](docs/).
 
-- Node.js >= 20.19 (required by Vite 7)
-- npm >= 9
+## How I built it with Claude Code
 
-## Setup
+I started this project from scratch, and Claude Code wrote the code.
+
+- **My part: the spec.** I wrote the prompt that produced the product requirements document ([`docs/PRD.md`](docs/PRD.md)). That prompt asked for a phased, "Claude-ready" MVP spec I could hand to Claude Code one phase at a time.
+- **Claude Code's part: the implementation.** It built the extension, the log pipeline, the UI and the unit tests from that spec.
+- **My part: review.** I reviewed what it produced and pushed back where it was wrong. The most important catch is below.
+
+Conventions for working on this repo with Claude Code are in [`CLAUDE.md`](CLAUDE.md).
+
+## A mistake I caught
+
+The first working version sent the extracted log snippet to OpenAI **exactly as it came out of the GitHub log archive**. CI logs often contain secrets that GitHub's `***` masking misses: tokens echoed by scripts, credentials embedded in clone URLs, connection strings, private keys printed by misconfigured steps. So any user analyzing a failed run could have been sending their secrets to a third-party API and storing them in the local cache and history.
+
+I caught this and had it fixed:
+- `src/lib/redact.ts` masks GitHub, OpenAI, Anthropic, Stripe, AWS, Google, Slack and npm tokens, as well as JWTs, PEM private keys, credentials in URLs, `Authorization` headers and generic `password=`/`secret=`/`token=` assignments.
+- Redaction runs **immediately after snippet extraction**, before the cache lookup, history and the OpenAI call, so no unredacted text reaches any of them.
+- `src/lib/redact.test.ts` covers each pattern, including making sure normal log output is left alone.
+- The privacy policy was updated to describe the redaction accurately.
+
+Redaction is best-effort, and GitHub's own secret masking is still the first line of defense.
+
+## Run it locally
+
+Requires Node.js ≥ 20.19 and npm ≥ 9.
 
 ```bash
 npm install
-npm run dev     # dev server with HMR
+npm test          # unit tests
+npm run build     # type-check + production build into dist/
+# or: npm run dev # dev server with HMR
 ```
 
-## Loading the Extension in Chrome
-
-1. Run `npm run dev` (or `npm run build`)
-2. Open `chrome://extensions` and enable **Developer mode**
-3. Click **Load unpacked** and select the `dist` folder
-4. Open the extension's **Options** page and add:
-   - a **GitHub fine-grained personal access token** scoped to the repos you want analyzed, with only **Actions: Read-only** permission ([create one](https://github.com/settings/personal-access-tokens/new)). Org repositories may require the org to approve the token.
-   - an **OpenAI API key**
-5. Open a failed run, e.g. `https://github.com/<owner>/<repo>/actions/runs/<id>`
-
-## Scripts
+Load it in Chrome:
+1. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/`.
+2. In the extension's **Options** page, add:
+   - a **GitHub fine-grained personal access token** with only **Actions: Read-only** access to the repos you want analyzed ([create one](https://github.com/settings/personal-access-tokens/new));
+   - an **OpenAI API key**.
+3. Open a failed run, e.g. `https://github.com/<owner>/<repo>/actions/runs/<id>`.
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start Vite dev server with HMR + CRXJS |
-| `npm run build` | Type-check and build for production (`console.log` calls are stripped) |
-| `npm test` | Run unit tests once |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run lint` | Run ESLint |
-| `npm run preview` | Preview production build |
-
-## Permissions
-
-| Permission | Purpose |
-|---|---|
-| `storage` | Persist settings (API keys), usage count |
-| `activeTab` | Let the popup trigger analysis on the current tab |
-| `https://github.com/*` | Content script on GitHub Actions run pages |
-| `https://api.github.com/*` | Fetch run logs via the GitHub API |
-| `https://*.githubusercontent.com/*` | Follow the log archive download redirect |
-| `https://api.openai.com/*` | Send log snippets to OpenAI for analysis |
-
-## How analysis works
-
-1. The content script detects failed jobs on a run page and messages the service worker.
-2. The service worker downloads the run's log ZIP, picks the job's files, and extracts the error-relevant snippet (≤ 500 lines).
-3. **Likely secrets are redacted** (API keys, tokens, JWTs, private keys, credentials in URLs, `password=`-style assignments). This is best-effort; GitHub's own `***` masking of registered secrets is the first line of defense.
-4. If the same snippet was analyzed in the last 7 days, the cached result is reused; otherwise it is sent to OpenAI (`gpt-4o-mini`).
-5. The result is shown in the page panel and saved to local history.
+| `npm run dev` | Vite dev server with HMR + CRXJS |
+| `npm run build` | Type-check and build (`console.log` is stripped) |
+| `npm test` / `npm run test:watch` | Unit tests |
+| `npm run lint` | ESLint |
 
 ## Security notes
 
-- Keys are stored in `chrome.storage.local` and only used by the service worker. They are never sent anywhere except GitHub and OpenAI respectively.
-- The dev server only accepts cross-origin requests from `chrome-extension://` origins. Don't loosen this to `*`.
-- The free-tier counter is client-side only and can be bypassed by the user; see the PRD for the planned paid tier.
+- API keys are kept in `chrome.storage.local`, are only read by the service worker, and are only sent to GitHub and OpenAI respectively.
+- Host permissions are limited to GitHub, GitHub's log download host and the OpenAI API.
+- The dev server only accepts cross-origin requests from `chrome-extension://` origins.
+- The free-tier counter is client-side only and can be bypassed.
