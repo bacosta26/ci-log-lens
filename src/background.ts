@@ -7,6 +7,7 @@ import type {
 } from "@/types/messages";
 import { fetchGitHubLogs } from "@/lib/githubApi";
 import { extractErrorSnippet } from "@/lib/logParser";
+import { redactSecrets } from "@/lib/redact";
 import { analyzeLog } from "@/lib/logAnalyzer";
 import { canAnalyze, incrementCount, getUsageInfo } from "@/lib/rateLimiter";
 import {
@@ -78,9 +79,10 @@ async function handleAnalyzeFailure(
     return { status: "error", message: logsResult.error };
   }
 
-  // 3. Extract error-relevant snippet
+  // 3. Extract error-relevant snippet, then redact likely secrets before it is
+  //    cached, stored, or sent to OpenAI
   const rawLogLines = logsResult.data.split("\n").length;
-  const logSnippet = extractErrorSnippet(logsResult.data);
+  const logSnippet = redactSecrets(extractErrorSnippet(logsResult.data));
   const snippetLines = logSnippet.split("\n").length;
 
   console.log(

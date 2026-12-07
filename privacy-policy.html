@@ -90,7 +90,7 @@
 <body>
   <div class="container">
     <h1>Privacy Policy</h1>
-    <p class="subtitle">CI Log Lens &mdash; Last updated: February 10, 2026</p>
+    <p class="subtitle">CI Log Lens &mdash; Last updated: December 6, 2026</p>
 
     <h2>Overview</h2>
     <p>
@@ -122,13 +122,13 @@
         </tr>
         <tr>
           <td>Error log snippets (200&ndash;500 lines)</td>
-          <td>Sent to OpenAI API for root cause analysis</td>
-          <td>Not stored by CI Log Lens after analysis completes</td>
+          <td>Scanned for common secret formats (API keys, tokens, passwords, private keys, credentials in URLs), which are replaced with <code>[REDACTED]</code>; then sent to the OpenAI API for root cause analysis</td>
+          <td>The snippet itself is not stored. A one-way SHA-256 hash of it is kept in IndexedDB for up to 7 days to avoid re-analyzing identical failures</td>
         </tr>
         <tr>
           <td>Analysis results</td>
-          <td>Displayed to you and saved locally for history dashboard</td>
-          <td>IndexedDB in your browser (local only)</td>
+          <td>Displayed to you and saved locally for the history dashboard and result cache. Results may quote a few (redacted) lines from the log</td>
+          <td>IndexedDB in your browser (local only). Cached results expire after 7 days</td>
         </tr>
         <tr>
           <td>GitHub Personal Access Token</td>
