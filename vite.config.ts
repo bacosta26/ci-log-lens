@@ -5,8 +5,10 @@ import { crx } from "@crxjs/vite-plugin";
 import manifest from "./manifest.json";
 import path from "path";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss(), crx({ manifest })],
+  // Strip informational logging from production builds; keep warn/error.
+  esbuild: command === "build" ? { pure: ["console.log", "console.debug"] } : {},
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -24,4 +26,4 @@ export default defineConfig({
       clientPort: 5173,
     },
   },
-});
+}));
